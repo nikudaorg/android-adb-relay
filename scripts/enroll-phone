@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Create a private one-use phone setup file without printing its contents."""
+import argparse
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import uuid
+
+p = argparse.ArgumentParser(description=__doc__)
+p.add_argument('--host', required=True)
+p.add_argument('--name', default='phone')
+p.add_argument('--base-port', type=int, default=37101)
+p.add_argument('--ttl', default='15m')
+p.add_argument('--out', required=True, type=Path)
+a = p.parse_args()
+if a.host.startswith('-') or any(c.isspace() for c in a.host):
+    p.error('invalid SSH host')
+a.out.parent.mkdir(parents=True, exist_ok=True)
+fd = os.open(a.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+os.close(fd)
+filename = 'setup-' + uuid.uuid4().hex + '.json'
+relative = '.local/share/adb-relay/' + filename
+remote_file = '"$HOME"/' + relative
+command = '"$HOME"/.local/bin/adb-relay enroll --dir "$HOME"/.local/share/adb-relay ' + shlex.join(['--name', a.name, '--base-port', str(a.base_port), '--ttl', a.ttl]) + ' --out ' + remote_file
+try:
+    subprocess.run(['ssh', '-o', 'BatchMode=yes', a.host, command], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(['scp', '-q', a.host + ':' + relative, str(a.out)], check=True)
+    a.out.chmod(0o600)
+    subprocess.run(['ssh', '-o', 'BatchMode=yes', a.host, 'rm -f -- ' + remote_file], check=True)
+except Exception:
+    a.out.unlink(missing_ok=True)
+    raise
+print('Private phone setup file: ' + str(a.out.resolve()))
+print('Import in ADB Relay, then delete the file. Do not paste its contents into chat.')

@@ -1,0 +1,18 @@
+[Unit]
+Description=Personal Android wireless ADB reverse relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/adb-relay serve --dir %h/.local/share/adb-relay --listen :8443 --adb %h/.local/share/adb-relay-tools/platform-tools/adb
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=default.target

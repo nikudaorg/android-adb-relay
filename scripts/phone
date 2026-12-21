@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Use the personal phone through its server-side ADB relay. Binary stdout is preserved."""
+import argparse
+import shlex
+import subprocess
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--host', required=True, help='SSH host alias')
+parser.add_argument('--port', type=int, default=37102, help='server localhost connection port')
+parser.add_argument('command', choices=['status', 'connect', 'adb'])
+parser.add_argument('args', nargs=argparse.REMAINDER)
+args = parser.parse_args()
+if not 1024 <= args.port <= 65535:
+    parser.error('port must be 1024–65535')
+if args.host.startswith('-') or any(c.isspace() for c in args.host):
+    parser.error('host must be an SSH alias or hostname')
+relay = '"$HOME"/.local/bin/adb-relay'
+adb = '"$HOME"/.local/share/adb-relay-tools/platform-tools/adb'
+serial = f'127.0.0.1:{args.port}'
+if args.command == 'status':
+    command = relay + ' status --dir "$HOME"/.local/share/adb-relay'
+elif args.command == 'connect':
+    command = adb + ' connect ' + shlex.quote(serial)
+else:
+    if not args.args:
+        parser.error('adb requires an ADB command, such as shell id')
+    command = adb + ' connect ' + shlex.quote(serial) + ' >/dev/null 2>&1 && exec ' + adb + ' -s ' + shlex.quote(serial) + ' ' + shlex.join(args.args)
+raise SystemExit(subprocess.call(['ssh', '-o', 'BatchMode=yes', args.host, command]))

@@ -1,0 +1,4 @@
+<resources>
+    <string name="pairing_accessibility_label">ADB Relay pairing assistant</string>
+    <string name="pairing_accessibility_description">During a Connect phone attempt, reads Android Settings to open Wireless debugging and send its temporary pairing code to your authenticated relay server. Does not read other apps. Automatic recovery can restore this service if MIUI disables it; turn recovery off in ADB Relay to stop restoration.</string>
+</resources>
